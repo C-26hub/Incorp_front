@@ -278,6 +278,21 @@ test('QA-004 - Catálogo mostra agentes implementados do departamento', async ({
   await expect(page.getByText('Agente de Prospecção e Qualificação de Leads')).toHaveCount(0)
 })
 
+test('Administrador vê agentes de todos os departamentos na Home', async ({ page }) => {
+  await page.route('**/auth/me', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ ...authenticatedUser, role: 'ADMINISTRATOR', department: null }),
+  }))
+
+  await page.goto('/home')
+
+  await expect(page.getByText('Agente de Produção de Conteúdo')).toBeVisible()
+  await expect(page.getByText('Agente de Prospecção e Qualificação de Leads')).toBeVisible()
+  await expect(page.getByText('Agente de Apoio Comercial')).toBeVisible()
+  await expect(page.getByText('8 agentes disponíveis')).toBeVisible()
+})
+
 test('QA-005 - Pesquisa de agentes', async ({ page }) => {
   await page.goto('/agentes')
   await page.getByPlaceholder('Buscar agente...').fill('SEO')

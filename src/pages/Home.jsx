@@ -29,7 +29,10 @@ export default function Home() {
     () => agentsOfDept(profile.dept, user?.role),
     [profile.dept, user?.role],
   )
-  const top = useMemo(() => disponiveis.filter((agent) => agent.available).slice(0, 5), [disponiveis])
+  const top = useMemo(() => {
+    const available = disponiveis.filter((agent) => agent.available)
+    return isAdministrator ? available : available.slice(0, 5)
+  }, [disponiveis, isAdministrator])
   const { icon: DeptIcon, bg: deptBg } = isAdministrator
     ? { icon: LayoutGrid, bg: 'bg-[#eeeff6] text-brand' }
     : DEPT_VISUAL[profile.dept]
