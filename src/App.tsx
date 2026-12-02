@@ -22,17 +22,26 @@ import Users from './pages/Users'
 
 function CommercialLeadsRoute() {
   const { profile } = useProfile()
-  return profile.dept === 'Comercial' ? <LeadsWorkspace /> : <Navigate to="/agentes" replace />
+  const { user } = useAuth()
+  return profile.dept === 'Comercial' || user?.role === 'ADMINISTRATOR'
+    ? <LeadsWorkspace />
+    : <Navigate to="/agentes" replace />
 }
 
 function CommercialBidsRoute() {
   const { profile } = useProfile()
-  return profile.dept === 'Comercial' ? <BidsWorkspace /> : <Navigate to="/agentes" replace />
+  const { user } = useAuth()
+  return profile.dept === 'Comercial' || user?.role === 'ADMINISTRATOR'
+    ? <BidsWorkspace />
+    : <Navigate to="/agentes" replace />
 }
 
 function CommercialSupportRoute() {
   const { profile } = useProfile()
-  return profile.dept === 'Comercial' ? <CommercialWorkspace /> : <Navigate to="/agentes" replace />
+  const { user } = useAuth()
+  return profile.dept === 'Comercial' || user?.role === 'ADMINISTRATOR'
+    ? <CommercialWorkspace />
+    : <Navigate to="/agentes" replace />
 }
 
 function AdministratorRoute() {

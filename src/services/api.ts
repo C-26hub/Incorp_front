@@ -1,6 +1,7 @@
 export type UserRole = 'ADMINISTRATOR' | 'DEFAULT'
 export type UserDepartment = 'MARKETING' | 'COMMERCIAL'
 export type LoginAccessProfile = UserDepartment | 'ADMINISTRATOR'
+export type AiProvider = 'GEMINI' | 'CLAUDE'
 
 export type AuthUser = {
   id: string
@@ -330,7 +331,19 @@ const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 let csrf: { headerName: string; token: string } | null = null
 let csrfRequest: Promise<{ headerName: string; token: string }> | null = null
 let refreshRequest: Promise<boolean> | null = null
-const RETRY_REQUEST = { csrf: true, auth: true }
+let aiCredentials: { provider: AiProvider; apiKey: string } | null = null
+const RETRY_REQUEST = { csrf: true, auth: true, sendCsrf: true }
+
+function usesAiProvider(path: string) {
+  return path === '/agents/content/produce'
+    || path === '/agents/seo/analyze'
+    || path === '/agents/social/publication-plan'
+    || path === '/agents/reports/kpis'
+    || path === '/agents/traffic/campaign-plan'
+    || path === '/agents/bids/analyze'
+    || path === '/agents/commercial/advise'
+    || /^\/agents\/leads\/[^/]+\/qualify$/.test(path)
+}
 
 function normalizeLead(input: LeadInput): LeadInput {
   return Object.fromEntries(
@@ -377,7 +390,7 @@ function canRefresh(path: string) {
 
 async function refreshSession() {
   if (!refreshRequest) {
-    refreshRequest = request('/auth/refresh', { method: 'POST' }, { csrf: true, auth: false })
+    refreshRequest = request('/auth/refresh', { method: 'POST' }, { csrf: true, auth: false, sendCsrf: true })
       .then(() => true)
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 401) {
@@ -400,8 +413,12 @@ async function request<T>(
   const method = (init.method ?? 'GET').toUpperCase()
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (aiCredentials && usesAiProvider(path)) {
+    headers.set('X-AI-Provider', aiCredentials.provider)
+    headers.set('X-AI-API-Key', aiCredentials.apiKey)
+  }
 
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && retryPolicy.sendCsrf !== false) {
     const token = await readCsrf()
     headers.set(token.headerName, token.token)
   }
@@ -428,6 +445,20 @@ async function request<T>(
 }
 
 export const api = {
+  aiConfiguration: () => ({
+    provider: aiCredentials?.provider ?? 'GEMINI',
+    configured: aiCredentials !== null,
+  }),
+
+  configureAi: (provider: AiProvider, apiKey: string) => {
+    if (!apiKey.trim()) throw new Error('Informe uma chave de API para configurar o provedor.')
+    aiCredentials = { provider, apiKey: apiKey.trim() }
+  },
+
+  clearAiConfiguration: () => {
+    aiCredentials = null
+  },
+
   currentUser: () => request<AuthUser>('/auth/me'),
 
   login: (email: string, password: string, profile: LoginAccessProfile) =>
@@ -456,7 +487,7 @@ export const api = {
       body: JSON.stringify({ department }),
     }),
 
-  logout: () => request<void>('/auth/logout', { method: 'POST' }),
+  logout: () => request<void>('/auth/logout', { method: 'POST' }, { csrf: false, auth: false, sendCsrf: false }),
 
   produceContent: (input: ContentProductionRequest) =>
     request<ContentProductionResponse>('/agents/content/produce', {

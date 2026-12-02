@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Search, Megaphone, Briefcase } from 'lucide-react'
+import { Search, Megaphone, Briefcase, LayoutGrid } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { agentsOfDept } from '../data/agents'
 import Avatar from '../components/Avatar'
 import StatusBadge from '../components/StatusBadge'
 import { useProfile } from '../context/ProfileContext'
+import { useAuth } from '../context/AuthContext'
 
 function greeting() {
   const h = new Date().getHours()
@@ -20,12 +21,18 @@ const DEPT_VISUAL = {
 
 export default function Home() {
   const { profile } = useProfile()
+  const { user } = useAuth()
+  const isAdministrator = user?.role === 'ADMINISTRATOR'
   const firstName = profile.name.trim().split(/\s+/)[0]
 
-  // só os agentes do departamento da pessoa
-  const disponiveis = useMemo(() => agentsOfDept(profile.dept), [profile.dept])
+  const disponiveis = useMemo(
+    () => agentsOfDept(profile.dept, user?.role),
+    [profile.dept, user?.role],
+  )
   const top = useMemo(() => disponiveis.filter((agent) => agent.available).slice(0, 5), [disponiveis])
-  const { icon: DeptIcon, bg: deptBg } = DEPT_VISUAL[profile.dept]
+  const { icon: DeptIcon, bg: deptBg } = isAdministrator
+    ? { icon: LayoutGrid, bg: 'bg-[#eeeff6] text-brand' }
+    : DEPT_VISUAL[profile.dept]
 
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
@@ -60,7 +67,9 @@ export default function Home() {
           <DeptIcon size={18} />
         </div>
         <div>
-          <p className="text-[15px] font-medium">{profile.dept}</p>
+          <p className="text-[15px] font-medium">
+            {isAdministrator ? 'Todos os departamentos' : profile.dept}
+          </p>
           <p className="text-xs text-muted mt-0.5">{disponiveis.length} agentes disponíveis</p>
         </div>
       </Link>

@@ -2,108 +2,107 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useProfile } from '../context/ProfileContext'
 import UserAvatar from '../components/UserAvatar'
-
-const KEY = 'incorp:settings'
-const DEFAULTS = { notifications: true, compact: false, language: 'pt-BR' }
-
-function loadSettings() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY))
-    if (saved && typeof saved === 'object') return { ...DEFAULTS, ...saved }
-  } catch {
-    /* ignora dados corrompidos */
-  }
-  return DEFAULTS
-}
-
-function Toggle({ checked, onChange, label }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-10 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20 ${
-        checked ? 'bg-brand' : 'bg-line'
-      }`}
-    >
-      <span
-        className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-          checked ? 'translate-x-4' : ''
-        }`}
-      />
-    </button>
-  )
-}
-
-function Option({ title, description, children }) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="mt-0.5 text-xs text-muted">{description}</p>
-      </div>
-      {children}
-    </div>
-  )
-}
+import { api } from '../services/api'
 
 export default function Settings() {
   const { profile } = useProfile()
-  const [settings, setSettings] = useState(loadSettings)
-  const [salvo, setSalvo] = useState(false)
+  const [provider, setProvider] = useState(() => api.aiConfiguration().provider)
+  const [apiKey, setApiKey] = useState('')
+  const [configured, setConfigured] = useState(() => api.aiConfiguration().configured)
+  const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
 
-  const set = (field, value) => {
-    setSettings((s) => ({ ...s, [field]: value }))
-    setSalvo(false)
+  const saveProvider = (event) => {
+    event.preventDefault()
+    if (!apiKey.trim()) {
+      setError('Informe a chave de API para continuar.')
+      return
+    }
+    api.configureAi(provider, apiKey)
+    setApiKey('')
+    setConfigured(true)
+    setError('')
+    setStatus(`Provedor ${provider === 'CLAUDE' ? 'Claude' : 'Gemini'} configurado para esta sessão.`)
   }
 
-  const save = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(settings))
-      setSalvo(true)
-    } catch {
-      setSalvo(false)
-    }
+  /** @param {import('../services/api').AiProvider} nextProvider */
+  const changeProvider = (nextProvider) => {
+    if (nextProvider === provider) return
+    api.clearAiConfiguration()
+    setProvider(nextProvider)
+    setApiKey('')
+    setConfigured(false)
+    setStatus('')
+    setError('')
+  }
+
+  const clearProvider = () => {
+    api.clearAiConfiguration()
+    setApiKey('')
+    setConfigured(false)
+    setStatus('Chave removida desta sessão.')
+    setError('')
   }
 
   return (
     <div>
       <h1 className="text-[28px] font-medium">Configurações</h1>
-      <p className="mt-1 text-sm text-muted">Preferências da sua conta e do sistema</p>
+      <p className="mt-1 text-sm text-muted">Escolha o provedor e configure sua chave para esta sessão.</p>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Option title="Notificações" description="Receber alertas de conclusão de tarefas">
-          <Toggle
-            checked={settings.notifications}
-            onChange={(v) => set('notifications', v)}
-            label="Notificações"
-          />
-        </Option>
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <section className="rounded-2xl border border-line bg-white p-5 md:col-span-2">
+          <h2 className="text-sm font-medium">Provedor de IA</h2>
+          <p className="mt-1 text-xs text-muted">
+            Sua chave fica somente na memória desta aba, não é exibida após salvar e é removida ao sair ou recarregar.
+          </p>
+          <form onSubmit={saveProvider} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-2 block text-xs font-medium">Provedor</span>
+              <select
+                value={provider}
+                onChange={(event) => changeProvider(event.target.value === 'CLAUDE' ? 'CLAUDE' : 'GEMINI')}
+                className="h-10 w-full rounded-lg border border-line bg-page px-3 text-xs outline-none focus:border-brand"
+              >
+                <option value="GEMINI">Google Gemini</option>
+                <option value="CLAUDE">Anthropic Claude</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-xs font-medium">Chave de API</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={apiKey}
+                onChange={(event) => setApiKey(event.target.value)}
+                placeholder={configured ? 'Informe uma nova chave para substituir' : 'Cole sua chave de API'}
+                className="h-10 w-full rounded-lg border border-line bg-page px-3 text-xs outline-none focus:border-brand"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <button
+                type="submit"
+                disabled={!apiKey.trim()}
+                className="h-10 rounded-lg bg-brand px-5 text-xs font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Usar nesta sessão
+              </button>
+              {configured && (
+                <button
+                  type="button"
+                  onClick={clearProvider}
+                  className="h-10 rounded-lg border border-line px-4 text-xs font-medium hover:border-brand/40"
+                >
+                  Remover chave
+                </button>
+              )}
+              {status && <span role="status" className="text-xs text-brand">{status}</span>}
+              {error && <span role="alert" className="text-xs text-red-700">{error}</span>}
+              {configured && !status && <span className="text-xs text-muted">Chave configurada nesta sessão.</span>}
+            </div>
+          </form>
+        </section>
 
-        <Option title="Visualização compacta" description="Reduzir espaçamento e tamanho de cards">
-          <Toggle
-            checked={settings.compact}
-            onChange={(v) => set('compact', v)}
-            label="Visualização compacta"
-          />
-        </Option>
-
-        <Option title="Idioma" description="Idioma da interface">
-          <select
-            value={settings.language}
-            onChange={(e) => set('language', e.target.value)}
-            aria-label="Idioma da interface"
-            className="h-10 rounded-lg border border-line bg-page px-3 text-xs outline-none focus:border-brand"
-          >
-            <option value="pt-BR">Português (Brasil)</option>
-            <option value="en-US">English</option>
-            <option value="es-ES">Español</option>
-          </select>
-        </Option>
-
-        <section className="rounded-2xl border border-line bg-white p-5 md:col-span-2 xl:col-span-3">
+        <section className="rounded-2xl border border-line bg-white p-5 md:col-span-2">
           <p className="text-sm font-medium">Conta</p>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
@@ -126,20 +125,6 @@ export default function Settings() {
             </Link>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-            <button
-              type="button"
-              onClick={save}
-              className="h-10 rounded-lg bg-brand px-5 text-xs font-semibold text-white hover:opacity-90"
-            >
-              Salvar alterações
-            </button>
-            {salvo && (
-              <span role="status" className="text-xs text-brand">
-                Preferências salvas.
-              </span>
-            )}
-          </div>
         </section>
       </div>
     </div>

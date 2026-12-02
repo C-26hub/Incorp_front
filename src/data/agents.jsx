@@ -13,4 +13,5 @@ export const agents = [
 ]
 
 export const isMkt = (dept) => dept === 'Marketing'
-export const agentsOfDept = (dept) => agents.filter((a) => a.dept === dept)
+export const agentsOfDept = (dept, role) =>
+  role === 'ADMINISTRATOR' ? agents : agents.filter((a) => a.dept === dept)

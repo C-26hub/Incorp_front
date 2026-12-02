@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Settings, LogOut, Home, LayoutGrid, Users } from 'lucide-react'
 import { useProfile } from '../context/ProfileContext'
@@ -16,7 +15,6 @@ export default function AppLayout() {
   const { pathname } = useLocation()
   const { profile } = useProfile()
   const { logout, user } = useAuth()
-  const [logoutError, setLogoutError] = useState('')
 
   // a tela de chat (/agentes/:id) ocupa a largura toda, sem padding
   const fullBleed = pathname === '/agentes/copywriter'
@@ -26,7 +24,7 @@ export default function AppLayout() {
       await logout()
       navigate('/login', { replace: true })
     } catch (error) {
-      setLogoutError(error instanceof Error ? error.message : 'Não foi possível encerrar a sessão.')
+      navigate('/login', { replace: true, state: { logoutError: error instanceof Error ? error.message : 'Não foi possível confirmar o encerramento da sessão.' } })
     }
   }
 
@@ -92,7 +90,6 @@ export default function AppLayout() {
       </header>
 
       <main className={fullBleed ? '' : 'mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10'}>
-        {logoutError && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{logoutError}</p>}
         <Outlet />
       </main>
     </div>

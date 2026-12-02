@@ -23,17 +23,19 @@ A plataforma reúne agentes especializados em uma interface única, permitindo q
 | Home | Acesso aos agentes disponíveis no departamento selecionado | Integrada ao catálogo |
 | Agentes | Catálogo com pesquisa, status e categorias | Oito agentes disponíveis |
 | Histórico | Conversas do agente de conteúdo | Integrado ao backend |
-| Configurações | Preferências de interface | Armazenamento local no navegador |
+| Configurações | Seleção do provedor de IA e chave transitória; gerenciamento da conta | Chave mantida em memória apenas durante a sessão do navegador |
 | Workspace de conteúdo | Geração e continuação de conteúdo | Integrado; revisão humana necessária |
 | Prospecção e qualificação | Cadastro manual, importação CSV e análise de leads | Integrado; usa ICP informado pelo usuário e não contata leads |
-| Auditoria de SEO | Análise on-page de uma URL pública e recomendações | Integrado; exige HTTPS, não segue redirecionamentos e envia sinais e contexto ao Gemini |
+| Auditoria de SEO | Análise on-page de uma URL pública e recomendações | Integrado; exige HTTPS, não segue redirecionamentos e envia sinais e contexto ao provedor selecionado |
 | Mídias Sociais | Validação de legenda, regras fornecidas e horários | Simulação; não consulta calendários ou regras oficiais nem publica/agendas conteúdo |
 | Relatórios e KPIs | Consolidação de indicadores, fontes e metas | Valores informados pelo usuário; síntese narrativa opcional via IA |
 | Tráfego | Plano de campanha, orçamento, metas e métricas | Rascunho e recomendações; não acessa nem altera contas de anúncios |
 | Editais e Licitações | Checklist de habilitação, prazos, riscos e parecer do edital informado | Análise auxiliar; não consulta bases externas, não publica e não promete vitória |
 | Apoio Comercial | Estratégia de pitch, objeções, diferenciais e próximo passo da oportunidade | Direcionamento auxiliar; não contata clientes e não promete fechamento |
 
-O CSV aceita separador por vírgula ou ponto e vírgula, até 100 registros por arquivo e cabeçalhos em português ou inglês. A coluna de nome é obrigatória; por exemplo: `nome,empresa,cargo,email,setor,porte,localizacao,observacoes`. A qualificação envia ao Gemini o ICP e os dados de empresa, cargo, setor, porte, localização e observações; nome e dados de contato não são enviados.
+Administradores veem agentes dos departamentos Marketing e Comercial, independentemente do departamento atribuído à conta.
+
+O CSV aceita separador por vírgula ou ponto e vírgula, até 100 registros por arquivo e cabeçalhos em português ou inglês. A coluna de nome é obrigatória; por exemplo: `nome,empresa,cargo,email,setor,porte,localizacao,observacoes`. A qualificação envia ao provedor de IA selecionado o ICP e os dados de empresa, cargo, setor, porte, localização e observações; nome e dados de contato não são enviados.
 
 A auditoria de SEO coleta metadados e sinais on-page da página pública no momento da solicitação. O resultado é orientativo e não representa promessa de posicionamento nos buscadores. Informe apenas páginas e contextos que possam ser processados pelo provedor de IA; evite dados pessoais ou confidenciais.
 
@@ -95,7 +97,7 @@ Inicie o ambiente de desenvolvimento:
 npm run dev
 ```
 
-Abra no navegador o endereço exibido pelo Vite (normalmente `http://localhost:5173`). Por padrão, o proxy local encaminha `/csrf`, `/auth`, `/users` e `/agents` para `https://cmiap.onrender.com`. Inicie o backend e configure nele as credenciais do provedor de IA antes de usar os agentes. Para desenvolvimento via HTTP, configure `COOKIE_SECURE=false` somente no backend local; em produção, mantenha HTTPS e cookies `Secure`.
+Abra no navegador o endereço exibido pelo Vite (normalmente `http://localhost:5173`). O proxy local encaminha `/csrf`, `/auth`, `/users` e `/agents` para `http://localhost:8080`. Para outra origem, defina `API_UPSTREAM_URL` no ambiente ou em `.env.local`; no servidor `server.mjs`, defina essa variável no ambiente do processo. O backend local deve usar `COOKIE_SECURE=false` e `COOKIE_SAME_SITE=Lax` (padrões da configuração de desenvolvimento). Escolha Gemini ou Claude e configure sua chave na tela Configurações. A chave fica apenas na memória da aba, é enviada ao backend junto às solicitações de IA e não é salva pelo frontend nem persistida pelo backend. Ao recarregar ou encerrar a sessão, informe-a novamente. Use HTTPS e consulte as políticas do provedor antes de enviar dados; em produção, mantenha cookies `Secure`.
 
 Para apontar diretamente a outro endereço de API, crie um arquivo `.env.local` na raiz do frontend. O valor substitui o endereço padrão:
 
@@ -103,7 +105,7 @@ Para apontar diretamente a outro endereço de API, crie um arquivo `.env.local` 
 VITE_API_BASE_URL=https://endereco-da-api
 ```
 
-Em produção, deixe `VITE_API_BASE_URL` sem valor para usar o proxy no domínio do frontend. O servidor usa `https://cmiap.onrender.com` como destino padrão. Variáveis `VITE_*` são incluídas no código enviado ao navegador. Guarde as chaves do Gemini somente no backend.
+Em produção, deixe `VITE_API_BASE_URL` sem valor para usar o proxy no domínio do frontend e configure `API_UPSTREAM_URL` no ambiente do servidor para a origem do backend. Sem essa variável, `server.mjs` aponta para `http://localhost:8080`. Variáveis `VITE_*` são incluídas no código enviado ao navegador; nunca as use para armazenar chaves de API.
 
 Para validar a compilação de produção:
 
@@ -132,7 +134,7 @@ npx playwright install chromium
 npx playwright test
 ```
 
-Os testes simulam as respostas da API e cobrem navegação, autenticação de interface, catálogo e fluxos dos oito agentes; eles não substituem testes de integração com o backend ou chamadas reais ao Gemini. O relatório HTML é salvo em `qa-report/`. Se a porta padrão estiver ocupada, defina `PLAYWRIGHT_PORT` ao executar a suíte.
+Os testes simulam as respostas da API e cobrem navegação, autenticação de interface, catálogo e fluxos dos oito agentes; eles não substituem testes de integração com o backend ou chamadas reais aos provedores de IA. O relatório HTML é salvo em `qa-report/`. Se a porta padrão estiver ocupada, defina `PLAYWRIGHT_PORT` ao executar a suíte.
 
 Para visualizar localmente a versão compilada:
 

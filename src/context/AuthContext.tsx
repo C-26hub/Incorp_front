@@ -27,12 +27,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void loadCurrentUser()
-    const expireSession = () => setUser(null)
+    const expireSession = () => {
+      api.clearAiConfiguration()
+      setUser(null)
+    }
     window.addEventListener('cmiap:session-expired', expireSession)
     return () => window.removeEventListener('cmiap:session-expired', expireSession)
   }, [loadCurrentUser])
 
   const login = useCallback(async (email: string, password: string, profile: LoginAccessProfile) => {
+    api.clearAiConfiguration()
     await api.login(email, password, profile)
     setUser(await api.currentUser())
   }, [])
@@ -42,8 +46,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
-    await api.logout()
-    setUser(null)
+    try {
+      await api.logout()
+    } finally {
+      api.clearAiConfiguration()
+      setUser(null)
+    }
   }, [])
 
   const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout])

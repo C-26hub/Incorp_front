@@ -3,11 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { agentsOfDept } from '../data/agents'
 import { useProfile } from '../context/ProfileContext'
+import { useAuth } from '../context/AuthContext'
 import AgentCard from '../components/AgentCard'
 
 export default function Agents() {
   const [params, setParams] = useSearchParams()
   const { profile } = useProfile()
+  const { user } = useAuth()
+  const isAdministrator = user?.role === 'ADMINISTRATOR'
 
   // a busca vive na URL: /agentes?busca=seo
   const query = params.get('busca') ?? ''
@@ -20,8 +23,10 @@ export default function Agents() {
     setParams(next, { replace: true })
   }
 
-  // só os agentes do departamento da pessoa
-  const disponiveis = useMemo(() => agentsOfDept(profile.dept), [profile.dept])
+  const disponiveis = useMemo(
+    () => agentsOfDept(profile.dept, user?.role),
+    [profile.dept, user?.role],
+  )
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -48,7 +53,8 @@ export default function Agents() {
         <div>
           <h1 className="text-[26px] font-medium">Exploração de Agentes</h1>
           <p className="mt-1 text-xs text-accent">
-            {disponiveis.filter((agent) => agent.available).length} agentes disponíveis para {profile.dept}
+            {disponiveis.filter((agent) => agent.available).length} agentes disponíveis para{' '}
+            {isAdministrator ? 'todos os departamentos' : profile.dept}
           </p>
         </div>
 
@@ -87,7 +93,7 @@ export default function Agents() {
         <section className="mt-8">
           <h2 className="flex items-center gap-2 text-sm font-medium">
             <span className={`h-2 w-2 rounded-full ${profile.dept === 'Marketing' ? 'bg-accent' : 'bg-brand'}`} />
-            {profile.dept}
+            {isAdministrator ? 'Todos os departamentos' : profile.dept}
             <span className="text-xs font-normal text-muted">{visible.length} agentes</span>
           </h2>
 

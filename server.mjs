@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url'
 const distDirectory = resolve(fileURLToPath(new URL('.', import.meta.url)), 'dist')
 const indexPath = resolve(distDirectory, 'index.html')
 const port = Number(process.env.PORT ?? 10000)
-const apiOrigin = new URL(process.env.API_UPSTREAM_URL || 'https://cmiap.onrender.com')
+const apiOrigin = new URL(process.env.API_UPSTREAM_URL || 'http://localhost:8080')
 const apiRoutes = ['/auth', '/users', '/agents']
-const requestHeaders = ['accept', 'content-type', 'content-length', 'cookie', 'origin', 'x-csrf-token']
+const requestHeaders = ['accept', 'content-type', 'content-length', 'cookie', 'origin', 'x-csrf-token', 'x-ai-provider', 'x-ai-api-key']
 const responseHeaders = ['content-type', 'content-length', 'content-encoding', 'set-cookie', 'www-authenticate', 'retry-after']
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',

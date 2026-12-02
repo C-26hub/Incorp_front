@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   Building2,
@@ -24,6 +24,7 @@ const accessProfiles: { value: LoginAccessProfile; label: string }[] = [
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -31,7 +32,10 @@ export default function Login() {
   const [profile, setProfile] = useState<LoginAccessProfile | "">("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState("");
+  const [erro, setErro] = useState(() => {
+    const state = location.state as { logoutError?: string } | null;
+    return state?.logoutError ?? "";
+  });
   const [aviso, setAviso] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
