@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, type AuthUser, type LoginAccessProfile } from '../services/api'
+import { ApiError, api, type AuthUser, type LoginAccessProfile } from '../services/api'
 
 type AuthContextValue = {
   user: AuthUser | null
@@ -38,7 +38,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string, profile: LoginAccessProfile) => {
     api.clearAiConfiguration()
     await api.login(email, password, profile)
-    setUser(await api.currentUser())
+    try {
+      setUser(await api.currentUser())
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        throw new Error(
+          'O login foi aceito, mas o navegador não conseguiu validar a sessão. Reinicie o backend e confirme COOKIE_SECURE=false e COOKIE_SAME_SITE=Lax no ambiente local.',
+        )
+      }
+      throw error
+    }
   }, [])
 
   const register = useCallback(async (input: Parameters<typeof api.register>[0]) => {

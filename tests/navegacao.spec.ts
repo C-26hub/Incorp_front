@@ -220,6 +220,21 @@ test('QA-003 - Login usa a API e abre a área autenticada', async ({ page }) => 
   })
 })
 
+test('Login aceito sem cookie de sessão mostra erro de integração', async ({ page }) => {
+  await page.route('**/auth/login', (route) => route.fulfill({ status: 204 }))
+  await page.route('**/auth/me', (route) => route.fulfill({ status: 401, body: 'Unauthorized' }))
+  await page.route('**/auth/refresh', (route) => route.fulfill({ status: 401, body: 'Unauthorized' }))
+
+  await page.goto('/login')
+  await page.getByPlaceholder('nome@incorp.com.br').fill('ana@example.com')
+  await page.getByPlaceholder('Digite sua senha').fill('senha123')
+  await page.getByLabel('Perfil de acesso').selectOption('MARKETING')
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+
+  await expect(page.getByRole('alert')).toContainText('O login foi aceito, mas o navegador não conseguiu validar a sessão')
+  await expect(page).toHaveURL(/\/login$/)
+})
+
 test('Administrador entra e define o departamento de uma nova conta', async ({ page }) => {
   const pendingUser = { ...authenticatedUser, id: 'pending-user', department: null }
   await page.route('**/auth/login', (route) => route.fulfill({ status: 204 }))

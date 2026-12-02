@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import incorpLogo from "../../assets/incorp-technology-logo.png";
-import { ApiError, type LoginAccessProfile } from "../../services/api";
+import type { LoginAccessProfile } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import "./Login.css";
 
@@ -63,7 +63,7 @@ export default function Login() {
       await login(email.trim(), senha, profile);
       navigate(profile === "ADMINISTRATOR" ? "/usuarios" : "/home", { replace: true });
     } catch (error) {
-      setErro(error instanceof ApiError ? error.message : "Não foi possível entrar. Tente novamente.");
+      setErro(error instanceof Error ? error.message : "Não foi possível entrar. Tente novamente.");
     } finally {
       setEnviando(false);
     }
